@@ -1,5 +1,3 @@
-&lt;div align=&quot;center&quot;&gt;
-
 # 🧠 RepoMind
 
 ### AI-Powered GitHub Repository Intelligence & Actionable Codebase Insights
@@ -46,14 +44,14 @@ Benchmark your project side-by-side against any other repository with an **overl
 
 RepoMind v2.1 shifts from passive codebase summaries to telling you **what to fix next**:
 
-- 🎯 **Health Score (0–100, A–E) (`insights.py`):** Weighted scoring across Security, Maintainability, Testing, Architecture, Documentation, and DevOps.
-- 🛠️ **Prioritized Action Plan (`action_plan.py`):** Every recommendation includes priority (`P0–P3`), effort (`S/M/L`), estimated health gain, `file:line` evidence, and **tailored copy-paste starters** (GitHub Actions CI workflows built from your actual manifests/tests, `.env.example` from env vars read in code, test skeletons for your riskiest untested module, and README sections).
+- 🎯 **Health Score (0–100, A–E) (`insights.py`, `health_model.py`):** Weighted scoring across Security, Maintainability, Testing, Architecture, Documentation, and DevOps.
+- 🛠️ **Prioritized Action Plan (`action_plan.py`):** Every recommendation includes priority (`P0–P3`), effort (`S/M/L`), estimated health gain, `file:line` evidence, and **tailored copy-paste starters** (GitHub Actions CI workflows built from your real manifests/tests, `.env.example` from env vars read in code, test skeletons for your riskiest untested module, and README sections).
 - 🔥 **Hotspot Detection:** Ranks files by `complexity × size × findings × dependents × recent git churn`.
 - 📐 **Real Code Metrics (`metrics.py`):** Exact cyclomatic complexity and function length for Python via AST, brace-matched approximations for JS/TS/Go/Rust/Java, plus docstring/comment coverage.
 - 🔁 **Architecture Checks:** Circular import detection via Tarjan's Strongly Connected Components (SCC), isolated/unused file detection, over-connected module alerts, and an interactive dependency graph.
 - 🧪 **Test-Gap & Dependency Hygiene:** Surfaces modules not referenced by any test, unpinned or loose dependency versions, and dev tools misplaced in runtime dependencies.
-- 📈 **Progress Tracking & Export:** Every scan is persisted in SQLite — re-scan to track health deltas, see resolved vs. newly introduced findings, tick off completed actions in the UI, and export a Markdown checklist report.
-- 🔇 **Inline Suppressions:** Silence intentional patterns using `# repomind:ignore` on a line or `repomind:ignore-file` in the first 5 lines of a file.
+- 📈 **Progress Tracking & Export (`report.py`):** Every scan is stored in SQLite — re-scan to track health deltas, see resolved vs. introduced findings, tick off completed actions in the UI, and export a Markdown checklist report.
+- 🔇 **Inline Suppressions:** Silence intentional patterns using `# repomind:ignore` on a line or `repomind:ignore-file` in a file's first 5 lines.
 - 🎨 **Redesigned UI:** Clean forest-green, tangerine-yellow, and ivory developer interface where every finding, hotspot, and graph node jumps directly to the exact line in the Explorer.
 
 ---
@@ -71,10 +69,51 @@ RepoMind v2.1 shifts from passive codebase summaries to telling you **what to fi
 
 ---
 
+## 🗂️ Project Structure
+
+```text
+RepoMind/
+├── backend/
+│   ├── app/
+│   │   ├── core/config.py              # Environment & app configuration
+│   │   ├── db/database.py              # SQLite persistence (scans, files, chats)
+│   │   ├── models/schemas.py           # Pydantic API contracts
+│   │   ├── services/
+│   │   │   ├── ingestion.py            # Git clone & local directory walker
+│   │   │   ├── analyzer.py             # AST & multi-language parser
+│   │   │   ├── metrics.py              # Cyclomatic complexity & docstring coverage
+│   │   │   ├── health_model.py         # 6-axis health & grade model
+│   │   │   ├── insights.py             # Hotspots, circular imports, test gaps
+│   │   │   ├── action_plan.py          # P0–P3 recommendations & copy-paste starters
+│   │   │   ├── evaluator.py            # Issue scanner, portfolio grader & interview prep
+│   │   │   ├── comparator.py           # Head-to-head repository judge
+│   │   │   ├── chat_engine.py          # Grounded RAG + optional Gemini chat
+│   │   │   └── report.py               # Markdown checklist exporter
+│   │   └── main.py                     # FastAPI REST endpoints
+│   ├── cli.py                          # Standalone CLI & CI gate
+│   ├── tests/                          # test_repomind.py & test_insights.py
+│   ├── requirements.txt
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/client.ts               # Typed REST API client
+│   │   ├── components/ui.tsx           # Shared UI primitives & charts
+│   │   ├── types/index.ts              # TypeScript interfaces
+│   │   ├── views/                      # Overview, Action Plan, Findings, Architecture,
+│   │   │                               # Explorer, Ask AI, Portfolio, Compare, History, Import
+│   │   └── App.tsx
+│   └── Dockerfile
+├── docs/screenshots/                   # README visual walkthrough screenshots
+├── docker-compose.yml
+└── README.md
+```
+
+---
+
 ## 🔐 Security & Robustness Hardening (v2.1)
 
-- 🔑 **API Key Protection:** Gemini API keys are transmitted via HTTP headers and scrubbed from all error messages so credentials are never leaked into chat history or logs.
-- 🧹 **Token Hygiene:** GitHub tokens are stripped from clone error messages and removed from cloned `.git` remote URLs immediately after cloning.
+- 🔑 **API Key Protection:** Gemini API keys are sent via HTTP headers and scrubbed from error messages so secrets are never persisted into chat history or logs.
+- 🧹 **Token Hygiene:** GitHub tokens are stripped from clone errors and removed from cloned `.git` remote URLs immediately after cloning.
 - 🗄️ **Clean Resource Management:** SQLite connections are explicitly closed after operations.
 - 🧱 **Hosted Deployment Guardrail:** Set `REPOMIND_ALLOW_LOCAL_PATHS=0` to disable local filesystem path analysis when hosting RepoMind publicly.
 
